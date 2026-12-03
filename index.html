@@ -1,0 +1,569 @@
+!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EN VIVO — Tradicional Encendido Navideño 2026 · CVG Puerto Ordaz</title>
+
+  <meta name="description" content="Transmisión oficial del Tradicional Encendido Navideño 2026 desde Parque La Navidad, Puerto Ordaz — CVG y Venezuela Renace Fest." />
+  <meta property="og:image" content="./poster.png" />
+  <link rel="icon" type="image/png" href="./poster.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-navidad: #070b0e;
+      --panel-pino: #0c1714;
+      --oro-navidad: #f5c249;
+      --rojo-festivo: #d92638;
+      --verde-pino: #166534;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-navidad);
+      background-image:
+        radial-gradient(ellipse 80% 42% at 50% 0%, rgba(245, 194, 73, 0.14), transparent 68%),
+        radial-gradient(ellipse 60% 35% at 15% 18%, rgba(217, 38, 56, 0.13), transparent 65%),
+        radial-gradient(ellipse 60% 35% at 85% 18%, rgba(22, 101, 52, 0.18), transparent 65%);
+      color: #f8fafc;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-netflix {
+      font-family: 'Bebas Neue', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0.06em;
+    }
+
+    .font-gala {
+      font-family: 'Cinzel', serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .guirnalda-top {
+      background: repeating-linear-gradient(
+        90deg,
+        #d92638 0px,
+        #d92638 24px,
+        #f5c249 24px,
+        #f5c249 48px,
+        #16a34a 48px,
+        #16a34a 72px
+      );
+    }
+
+    .festival-lineup-box {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(245, 194, 73, 0.14), transparent 62%),
+        linear-gradient(180deg, #1b0a0e 0%, #0b1713 55%, #080d0e 100%);
+    }
+
+    .headliner-glow {
+      text-shadow: 0 4px 24px rgba(245, 194, 73, 0.32);
+    }
+
+    @keyframes snowFall {
+      0% { transform: translateY(-10vh) translateX(0); opacity: 0; }
+      15% { opacity: 0.65; }
+      85% { opacity: 0.65; }
+      100% { transform: translateY(105vh) translateX(18px); opacity: 0; }
+    }
+    .copo-nieve {
+      position: fixed;
+      top: -10vh;
+      pointer-events: none;
+      z-index: 5;
+      color: rgba(255, 250, 235, 0.45);
+      animation: snowFall linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-full flex flex-col selection:bg-[#f5c249] selection:text-black">
+
+  <div id="nieveNavidad" aria-hidden="true"></div>
+  <div class="guirnalda-top h-1.5 w-full shrink-0"></div>
+
+  <div id="bannerAviso" class="hidden bg-[#f5c249] text-black text-center py-1.5 px-4 text-xs sm:text-sm font-extrabold uppercase tracking-wider z-30">
+    <span id="textoBannerAviso"></span>
+  </div>
+
+  <header class="sticky top-0 z-30 bg-[#070b0e]/90 backdrop-blur-xl border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./poster.png" alt="Tradicional Encendido Navideño 2026" class="h-10 w-7 rounded object-cover border border-[#f5c249]/40 shrink-0" />
+        <div class="min-w-0">
+          <span class="block text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#f5c249] truncate">
+            Tradicional Encendido Navideño 2026 &middot; 03 Dic · 4:00 PM
+          </span>
+          <h1 class="font-netflix text-xl sm:text-2xl text-white leading-none truncate">
+            CVG &middot; VENEZUELA RENACE FEST
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div id="pillSenal" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d92638]/20 border border-[#d92638]/50">
+          <span id="puntoSenal" class="w-2 h-2 rounded-full bg-[#ef4444] animate-ping"></span>
+          <span id="textoSenal" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-200">EN VIVO</span>
+        </div>
+
+        <button
+          type="button"
+          id="btnAlternarRespaldo"
+          onclick="alternarFuenteManual()"
+          class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#f5c249] transition cursor-pointer"
+          title="Cambiar entre señal principal y enlace de respaldo"
+        >
+          <i class="fa-solid fa-shuffle mr-1"></i>
+          <span id="labelFuenteActiva">Canal Principal</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8 flex-1">
+
+    <section class="rounded-2xl overflow-hidden bg-[#0c1418] border border-[#f5c249]/25 shadow-[0_24px_70px_rgba(0,0,0,0.8)]">
+      <div class="relative w-full aspect-video bg-black">
+        <iframe
+          id="playerIframe"
+          class="hidden absolute inset-0 w-full h-full border-0"
+          src=""
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+
+        <video
+          id="playerVideo"
+          class="hidden absolute inset-0 w-full h-full object-contain bg-black"
+          controls
+          playsinline
+          autoplay
+        ></video>
+
+        <div id="playerCustomBox" class="hidden absolute inset-0 w-full h-full bg-black"></div>
+
+        <div id="estadoCortina" class="hidden absolute inset-0 z-10 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-3">
+          <span class="px-3 py-1 rounded-full bg-[#166534]/50 border border-emerald-400/40 text-emerald-200 text-xs font-bold uppercase tracking-widest">
+            Jueves 03 de Diciembre de 2026 &middot; A partir de las 4:00 p.m.
+          </span>
+          <h2 id="tituloCortina" class="font-gala text-xl sm:text-2xl font-bold text-white uppercase">
+            Tradicional Encendido Navideño 2026
+          </h2>
+          <p id="subtituloCortina" class="text-xs sm:text-sm text-slate-300 max-w-md">
+            Parque La Navidad · Puerto Ordaz, Estado Bolívar
+          </p>
+        </div>
+      </div>
+
+      <div class="px-4 py-3.5 bg-[#091014] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 id="tituloEventoLive" class="font-bold text-sm sm:text-base text-white">
+            Tradicional Encendido Navideño 2026 &mdash; CVG · Venezuela Renace Fest
+          </h2>
+          <p id="lugarEventoLive" class="text-xs text-slate-400">
+            Parque La Navidad, Puerto Ordaz · Jueves 03 de diciembre de 2026 · A partir de las 4:00 p.m.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11px] font-mono-num">
+          <span id="estadoConexionMqtt" class="px-2.5 py-1 rounded bg-emerald-950/80 border border-emerald-500/30 text-emerald-300">
+            Control: Conectando...
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-gradient-to-r from-[#240d12] via-[#0e1916] to-[#12241c] border border-white/10 rounded-2xl p-5 sm:p-7 shadow-xl">
+      <div class="md:col-span-4 flex justify-center">
+        <div class="w-52 sm:w-60 aspect-[9/16] rounded-xl overflow-hidden border-2 border-[#f5c249]/50 shadow-2xl bg-black">
+          <img src="./poster.png" alt="Cartel Oficial Tradicional Encendido Navideño 2026" class="w-full h-full object-cover" />
+        </div>
+      </div>
+
+      <div class="md:col-span-8 space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded bg-[#d92638] text-white text-[10px] font-extrabold uppercase tracking-wider">
+            Corporación Venezolana de Guayana
+          </span>
+          <span class="px-2.5 py-0.5 rounded bg-[#166534] text-emerald-200 text-[10px] font-bold uppercase tracking-wider">
+            Jueves 03 Dic 2026 · 4:00 p.m.
+          </span>
+          <span class="px-2.5 py-0.5 rounded bg-[#f5c249]/15 text-[#f5c249] text-[10px] font-bold uppercase tracking-wider">
+            Parque La Navidad · Puerto Ordaz
+          </span>
+        </div>
+
+        <h2 class="font-netflix text-3xl sm:text-5xl text-white leading-none">
+          TRADICIONAL ENCENDIDO NAVIDEÑO 2026
+        </h2>
+
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          Te invitamos a vivir la magia del <strong>Tradicional Encendido Navideño 2026</strong> en el <strong>Parque La Navidad, Puerto Ordaz</strong>, este <strong>jueves 03 de diciembre de 2026 a partir de las 4:00 p.m.</strong> De la mano del Ministerio del Poder Popular de Desarrollo Minero Ecológico e Industrias Básicas, CVG y Venezuela Renace Fest.
+        </p>
+
+        <div class="flex flex-wrap gap-2.5 pt-1">
+          <button
+            type="button"
+            onclick="activarFuente('primary')"
+            class="px-5 py-2.5 rounded-lg bg-[#d92638] hover:bg-[#ef4444] text-white text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center gap-2"
+          >
+            <i class="fa-solid fa-play"></i>
+            <span>Ver Señal Principal</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="activarFuente('backup')"
+            class="px-4 py-2.5 rounded-lg bg-[#166534] hover:bg-[#15803d] text-white text-xs font-bold uppercase tracking-wider border border-emerald-400/30 transition cursor-pointer flex items-center gap-2"
+          >
+            <i class="fa-solid fa-tower-broadcast"></i>
+            <span>Señal de Respaldo</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="festival-lineup-box rounded-2xl border border-[#f5c249]/35 overflow-hidden shadow-2xl">
+      <div class="guirnalda-top h-1.5 w-full"></div>
+
+      <div class="px-5 py-8 sm:px-10 sm:py-10 text-center space-y-5">
+        <div class="space-y-1">
+          <span class="inline-block text-[11px] font-extrabold uppercase tracking-[0.28em] text-[#f5c249]">
+            ✦ Cartelera Oficial en Vivo ✦
+          </span>
+          <h3 class="font-gala text-lg sm:text-2xl font-bold uppercase tracking-[0.14em] text-white">
+            Con la Participación de
+          </h3>
+        </div>
+
+        <div class="pt-1">
+          <p class="font-netflix text-4xl sm:text-6xl md:text-7xl text-white headliner-glow leading-none tracking-wider">
+            ARMANDO MARTÍNEZ
+          </p>
+        </div>
+
+        <div class="space-y-2.5 max-w-4xl mx-auto">
+          <p class="font-netflix text-xl sm:text-3xl text-[#fde68a] tracking-wider leading-tight">
+            LOS CADILLACS <span class="text-[#d92638] mx-1.5">&bull;</span> OMAR ENRIQUE <span class="text-[#d92638] mx-1.5">&bull;</span> XUXO
+          </p>
+
+          <p class="font-netflix text-lg sm:text-2xl text-white/95 tracking-wider leading-tight">
+            ALEJANDRO PALACIO <span class="text-[#f5c249] mx-1.5">&bull;</span> BILLO'S CARACAS BOYS <span class="text-[#f5c249] mx-1.5">&bull;</span> PIMPUM PARTY
+          </p>
+
+          <p class="font-netflix text-lg sm:text-2xl text-emerald-200 tracking-wider leading-tight">
+            LA MELODÍA PERFECTA <span class="text-[#d92638] mx-1.5">&bull;</span> ANGEL ALÍ <span class="text-[#d92638] mx-1.5">&bull;</span> EL TREN GAITERO
+          </p>
+
+          <p class="font-netflix text-base sm:text-xl text-[#f5c249] tracking-widest leading-tight">
+            EKO CARIBE <span class="text-white/40 mx-1.5">&bull;</span> LA MEGA BANDA DE VENALUM
+          </p>
+        </div>
+
+        <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-300">
+          <span><i class="fa-solid fa-location-dot text-[#f5c249] mr-1.5"></i><strong>Lugar:</strong> Parque La Navidad, Puerto Ordaz</span>
+          <span><i class="fa-solid fa-calendar-day text-[#f5c249] mr-1.5"></i><strong>Fecha:</strong> Jueves 03 de diciembre de 2026</span>
+          <span><i class="fa-solid fa-clock text-[#f5c249] mr-1.5"></i><strong>Hora:</strong> A partir de las 4:00 p.m.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-white/10 py-6 px-4 text-center text-xs text-slate-400 mt-8">
+    <p class="font-semibold text-slate-200">Tradicional Encendido Navideño 2026 &middot; Corporación Venezolana de Guayana (CVG) &middot; Venezuela Renace Fest</p>
+    <p class="text-[11px] text-slate-500 mt-1">Parque La Navidad, Puerto Ordaz &middot; Jueves 03 de diciembre de 2026 · A partir de las 4:00 p.m.</p>
+  </footer>
+
+  <script>
+    const CANAL_EVENTO = "navidad-cvg-pzo-2026";
+    const TOPIC_CMD = `venezuelarenace/${CANAL_EVENTO}/stream/cmd`;
+    const TOPIC_STATE = `venezuelarenace/${CANAL_EVENTO}/stream/state`;
+    const STORAGE_KEY = `navidad_cvg_stream_cfg_${CANAL_EVENTO}`;
+    const viewInstanceId = `view_${Math.random().toString(16).slice(2, 8)}`;
+
+    let configStream = {
+      primaryUrl: "",
+      backupUrl: "",
+      activeSlot: "primary",
+      autoFailover: false,
+      estado: "EN_VIVO",
+      titulo: "Tradicional Encendido Navideño 2026 — CVG · Venezuela Renace Fest",
+      lugar: "Parque La Navidad, Puerto Ordaz · Jueves 03 de diciembre de 2026 · A partir de las 4:00 p.m.",
+      aviso: ""
+    };
+
+    let mqttClient = null;
+    let hlsInstance = null;
+    let ultimaFirmaRender = "";
+
+    function crearNieveNavidad() {
+      const box = document.getElementById("nieveNavidad");
+      if (!box) return;
+      const copos = ["❄", "✦", "❅"];
+      for (let i = 0; i < 18; i++) {
+        const span = document.createElement("span");
+        span.className = "copo-nieve";
+        span.textContent = copos[i % copos.length];
+        span.style.left = `${(i * 5.6) % 100}%`;
+        span.style.fontSize = `${10 + (i % 3) * 4}px`;
+        span.style.animationDuration = `${9 + (i % 6) * 2.2}s`;
+        span.style.animationDelay = `${-(i * 1.3)}s`;
+        box.appendChild(span);
+      }
+    }
+
+    function detectarTipoEnlace(raw) {
+      const val = (raw || "").trim();
+      if (!val) return { kind: "none", src: "" };
+
+      if (val.includes("<iframe")) {
+        const match = val.match(/src=["']([^"']+)["']/i);
+        return { kind: "iframe", src: match ? match[1] : "" };
+      }
+
+      if (val.includes("yololiv") || val.includes("yolocast") || val.includes("<script") || val.includes("<div")) {
+        return { kind: "custom", html: val };
+      }
+
+      const ytMatch = val.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/))([^?&"'>\s]+)/i);
+      if (ytMatch || /^[a-zA-Z0-9_-]{8,}$/.test(val)) {
+        const id = ytMatch ? ytMatch[1] : val;
+        return { kind: "iframe", src: `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&modestbranding=1` };
+      }
+
+      if (/\.m3u8(\?.*)?$/i.test(val)) {
+        return { kind: "hls", src: val };
+      }
+
+      if (/\.mp4(\?.*)?$/i.test(val)) {
+        return { kind: "mp4", src: val };
+      }
+
+      return { kind: "iframe", src: val };
+    }
+
+    function limpiarReproductores() {
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      const iframeEl = document.getElementById("playerIframe");
+      const videoEl = document.getElementById("playerVideo");
+      const customEl = document.getElementById("playerCustomBox");
+
+      iframeEl.classList.add("hidden");
+      videoEl.classList.add("hidden");
+      customEl.classList.add("hidden");
+      iframeEl.src = "";
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      customEl.innerHTML = "";
+    }
+
+    function aplicarReproductorActual() {
+      const urlElegida = configStream.activeSlot === "backup"
+        ? (configStream.backupUrl || configStream.primaryUrl)
+        : (configStream.primaryUrl || configStream.backupUrl);
+
+      const firma = `${configStream.activeSlot}|${urlElegida}|${configStream.estado}|${configStream.titulo}|${configStream.lugar}|${configStream.aviso}`;
+      if (firma === ultimaFirmaRender) return;
+      ultimaFirmaRender = firma;
+
+      document.getElementById("tituloEventoLive").textContent = configStream.titulo || "Tradicional Encendido Navideño 2026 — CVG · Venezuela Renace Fest";
+      document.getElementById("lugarEventoLive").textContent = configStream.lugar || "Parque La Navidad, Puerto Ordaz · Jueves 03 de diciembre de 2026 · A partir de las 4:00 p.m.";
+
+      const banner = document.getElementById("bannerAviso");
+      if (configStream.aviso && configStream.aviso.trim()) {
+        document.getElementById("textoBannerAviso").textContent = configStream.aviso.trim();
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      const pillSenal = document.getElementById("pillSenal");
+      const puntoSenal = document.getElementById("puntoSenal");
+      const textoSenal = document.getElementById("textoSenal");
+      const cortina = document.getElementById("estadoCortina");
+
+      if (configStream.estado === "EN_VIVO") {
+        pillSenal.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d92638]/20 border border-[#d92638]/50";
+        puntoSenal.className = "w-2 h-2 rounded-full bg-[#ef4444] animate-ping";
+        textoSenal.className = "text-[11px] font-extrabold uppercase tracking-wider text-rose-200";
+        textoSenal.textContent = configStream.activeSlot === "backup" ? "EN VIVO · RESPALDO" : "EN VIVO";
+      } else {
+        pillSenal.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5c249]/15 border border-[#f5c249]/40";
+        puntoSenal.className = "w-2 h-2 rounded-full bg-[#f5c249]";
+        textoSenal.className = "text-[11px] font-extrabold uppercase tracking-wider text-[#f5c249]";
+        textoSenal.textContent = configStream.estado === "PAUSA" ? "INTERMEDIO" : "PRÓXIMAMENTE";
+      }
+
+      document.getElementById("labelFuenteActiva").textContent =
+        configStream.activeSlot === "backup" ? "Canal Respaldo" : "Canal Principal";
+
+      limpiarReproductores();
+
+      const parsed = detectarTipoEnlace(urlElegida);
+
+      if (configStream.estado !== "EN_VIVO" || parsed.kind === "none") {
+        cortina.classList.remove("hidden");
+        document.getElementById("tituloCortina").textContent =
+          configStream.estado === "PAUSA" ? "Pausa Navideña · Ya Regresamos" : "Tradicional Encendido Navideño 2026";
+        document.getElementById("subtituloCortina").textContent =
+          configStream.lugar || "Parque La Navidad, Puerto Ordaz · A partir de las 4:00 p.m.";
+        return;
+      }
+
+      cortina.classList.add("hidden");
+
+      const iframeEl = document.getElementById("playerIframe");
+      const videoEl = document.getElementById("playerVideo");
+      const customEl = document.getElementById("playerCustomBox");
+
+      if (parsed.kind === "iframe") {
+        iframeEl.src = parsed.src;
+        iframeEl.classList.remove("hidden");
+      } else if (parsed.kind === "hls") {
+        videoEl.classList.remove("hidden");
+        if (window.Hls && window.Hls.isSupported()) {
+          hlsInstance = new window.Hls({ lowLatencyMode: false, backBufferLength: 90 });
+          hlsInstance.loadSource(parsed.src);
+          hlsInstance.attachMedia(videoEl);
+          hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => {
+            videoEl.play().catch(() => {});
+          });
+          hlsInstance.on(window.Hls.Events.ERROR, (_, data) => {
+            if (data && data.fatal && configStream.autoFailover && configStream.activeSlot === "primary" && configStream.backupUrl) {
+              activarFuente("backup");
+            }
+          });
+        } else if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
+          videoEl.src = parsed.src;
+          videoEl.play().catch(() => {});
+        }
+      } else if (parsed.kind === "mp4") {
+        videoEl.src = parsed.src;
+        videoEl.classList.remove("hidden");
+        videoEl.play().catch(() => {});
+      } else if (parsed.kind === "custom") {
+        customEl.classList.remove("hidden");
+        const temp = document.createElement("div");
+        temp.innerHTML = parsed.html;
+        const scripts = Array.from(temp.querySelectorAll("script"));
+        scripts.forEach(s => s.remove());
+        customEl.innerHTML = temp.innerHTML;
+        scripts.forEach(oldScript => {
+          const ns = document.createElement("script");
+          Array.from(oldScript.attributes).forEach(a => ns.setAttribute(a.name, a.value));
+          ns.textContent = oldScript.textContent || "";
+          customEl.appendChild(ns);
+        });
+      }
+    }
+
+    function activarFuente(slot) {
+      configStream.activeSlot = slot === "backup" ? "backup" : "primary";
+      guardarLocal();
+      aplicarReproductorActual();
+    }
+
+    function alternarFuenteManual() {
+      const siguiente = configStream.activeSlot === "primary" ? "backup" : "primary";
+      if (siguiente === "backup" && !configStream.backupUrl) {
+        alert("Aún no has configurado un enlace de respaldo en el Overlay Control.");
+        return;
+      }
+      activarFuente(siguiente);
+    }
+
+    function guardarLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(configStream));
+      } catch (e) {}
+    }
+
+    function cargarLocalYQuery() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          configStream = { ...configStream, ...JSON.parse(raw) };
+        }
+      } catch (e) {}
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("stream")) configStream.primaryUrl = params.get("stream");
+      if (params.get("backup")) configStream.backupUrl = params.get("backup");
+      if (params.get("slot") === "backup" || params.get("slot") === "primary") {
+        configStream.activeSlot = params.get("slot");
+      }
+    }
+
+    function iniciarMqttStream() {
+      const badge = document.getElementById("estadoConexionMqtt");
+      if (typeof mqtt === "undefined") {
+        badge.textContent = "Control: Modo Local";
+        return;
+      }
+
+      mqttClient = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+        clientId: `nav_cvg_${viewInstanceId}`,
+        clean: true,
+        reconnectPeriod: 2000,
+        keepalive: 25
+      });
+
+      mqttClient.on("connect", () => {
+        badge.textContent = "Control: En Línea";
+        badge.className = "px-2.5 py-1 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300";
+        mqttClient.subscribe(TOPIC_CMD);
+        mqttClient.subscribe(TOPIC_STATE);
+      });
+
+      mqttClient.on("reconnect", () => {
+        badge.textContent = "Control: Reconectando...";
+        badge.className = "px-2.5 py-1 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300";
+      });
+
+      mqttClient.on("message", (topic, message) => {
+        let data = null;
+        try { data = JSON.parse(message.toString()); } catch (e) { return; }
+        if (!data || data.sender === viewInstanceId) return;
+
+        if (topic === TOPIC_CMD) {
+          if (data.action === "SET_CONFIG" && data.config) {
+            configStream = { ...configStream, ...data.config };
+            guardarLocal();
+            aplicarReproductorActual();
+          } else if (data.action === "SWITCH_SLOT" && data.slot) {
+            activarFuente(data.slot);
+          }
+        } else if (topic === TOPIC_STATE && data.ts) {
+          configStream = { ...configStream, ...data };
+          guardarLocal();
+          aplicarReproductorActual();
+        }
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      crearNieveNavidad();
+      cargarLocalYQuery();
+      aplicarReproductorActual();
+      iniciarMqttStream();
+    });
+  </script>
+</body>
+</html>
