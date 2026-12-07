@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay &amp; Control — Juegos Deportivos Interempresas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --azul-guayana: #0b2d6b;
+      --azul-oscuro: #06142b;
+      --oro-deportivo: #f5b81c;
+      --rojo-competencia: #d62828;
+      --verde-cancha: #15803d;
+    }
+
+    .font-deportivo { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.06em; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* Margen seguro de televisión directo sobre el encuadre (6% alto / 7% ancho) */
+    .ov-top-left {
+      top: 6%;
+      left: 7%;
+    }
+    .ov-top-right {
+      top: 6%;
+      right: 7%;
+    }
+    .ov-bottom-left {
+      bottom: 6%;
+      left: 7%;
+    }
+    .ov-bottom-right {
+      bottom: 6%;
+      right: 7%;
+    }
+
+    .logo-juegos-blanco {
+      -webkit-filter: brightness(0) invert(1) drop-shadow(0 0 5px rgba(255, 255, 255, 0.35));
+      filter: brightness(0) invert(1) drop-shadow(0 0 5px rgba(255, 255, 255, 0.35));
+    }
+
+    .sport-lower-card {
+      background: linear-gradient(125deg, rgba(6, 17, 36, 0.96) 0%, rgba(11, 45, 107, 0.96) 62%, rgba(21, 128, 61, 0.92) 100%);
+      border: 2px solid rgba(245, 184, 28, 0.78);
+      box-shadow: 6px 6px 0px rgba(11, 45, 107, 0.85), 0 18px 40px rgba(0, 0, 0, 0.85);
+    }
+
+    body.overlay-mode {
+      background: transparent !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .franja-deportiva {
+      background: linear-gradient(
+        90deg,
+        #f5b81c 0%,
+        #f5b81c 22%,
+        #0b3b8c 22%,
+        #0b3b8c 54%,
+        #d62828 54%,
+        #d62828 74%,
+        #16a34a 74%,
+        #16a34a 100%
+      );
+    }
+
+    @keyframes enterFromLeft {
+      0% { opacity: 0; transform: translateX(-40px) scale(0.96); }
+      75% { opacity: 1; transform: translateX(4px) scale(1.01); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes exitToLeft {
+      0% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateX(-36px) scale(0.96); }
+    }
+
+    @keyframes enterFromRight {
+      0% { opacity: 0; transform: translateX(40px) scale(0.96); }
+      75% { opacity: 1; transform: translateX(-4px) scale(1.01); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes exitToRight {
+      0% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateX(36px) scale(0.96); }
+    }
+
+    @keyframes enterFromBottom {
+      0% { opacity: 0; transform: translateY(34px) scale(0.96); }
+      75% { opacity: 1; transform: translateY(-4px) scale(1.01); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes exitToBottom {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(28px) scale(0.96); }
+    }
+
+    .fx-in-left { animation: enterFromLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .fx-out-left { animation: exitToLeft 0.32s cubic-bezier(0.4, 0, 1, 1) forwards; }
+
+    .fx-in-right { animation: enterFromRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .fx-out-right { animation: exitToRight 0.32s cubic-bezier(0.4, 0, 1, 1) forwards; }
+
+    .fx-in-bottom { animation: enterFromBottom 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .fx-out-bottom { animation: exitToBottom 0.32s cubic-bezier(0.4, 0, 1, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-full text-slate-100" style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: radial-gradient(circle at 12% 12%, rgba(245, 184, 28, 0.25), transparent 45%), radial-gradient(circle at 88% 15%, rgba(11, 59, 140, 0.45), transparent 50%), #061124;">
+
+  <template id="tplOverlayLayers">
+    <div class="relative w-full h-full pointer-events-none select-none overflow-hidden">
+
+      <!-- 1. Insert Superior Izquierdo: EN VIVO + logojuegos.png en blanco (minimalista) -->
+      <div data-ov="bug" class="hidden absolute ov-top-left rounded-lg overflow-hidden bg-[#061124]/92 border border-white/25 shadow-xl">
+        <div class="px-3 py-1.5 flex items-center gap-2">
+          <span data-ov-dot class="w-2 h-2 rounded-full bg-[#ef4444] animate-ping shrink-0"></span>
+          <span data-ov-tag class="font-deportivo text-lg text-white leading-none tracking-wider">EN VIVO</span>
+          <img src="./logojuegos.png" alt="Juegos Interempresas" class="h-5 w-auto object-contain logo-juegos-blanco shrink-0" />
+        </div>
+      </div>
+
+      <!-- 2. Insert Superior Derecho: Puerto Ordaz · Polideportivo Venalum -->
+      <div data-ov="venue" class="hidden absolute ov-top-right rounded-lg overflow-hidden bg-[#061124]/92 border border-[#f5b81c]/50 shadow-xl">
+        <div class="franja-deportiva h-0.5 w-full"></div>
+        <div class="px-3.5 py-1.5 flex items-center gap-2.5 text-right">
+          <div>
+            <span class="block text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#fde047]">
+              Puerto Ordaz
+            </span>
+            <span class="font-deportivo text-base text-white leading-none">
+              POLIDEPORTIVO VENALUM
+            </span>
+          </div>
+          <img src="./logojuegos.png" alt="Juegos Interempresas" class="h-5 w-auto object-contain logo-juegos-blanco shrink-0" />
+        </div>
+      </div>
+
+      <!-- 3. Insert Inferior Izquierdo: Ministro Héctor Silva -->
+      <div data-ov="ministro" class="hidden absolute ov-bottom-left max-w-xl rounded-xl overflow-hidden sport-lower-card">
+        <div class="franja-deportiva h-1 w-full"></div>
+        <div class="px-4 py-2.5 flex items-center gap-3.5">
+          <div class="px-2.5 py-1.5 rounded-lg bg-white/10 border border-[#f5b81c]/40 shrink-0 flex items-center justify-center">
+            <img src="./logojuegos.png" alt="Juegos Interempresas" class="h-6 w-auto object-contain logo-juegos-blanco" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="font-deportivo text-2xl sm:text-3xl text-white leading-none tracking-wide truncate">
+              HÉCTOR SILVA
+            </h2>
+            <p class="text-[11px] font-bold text-[#fde047] leading-snug mt-0.5">
+              Ministro del Poder Popular de Desarrollo Minero Ecológico e Industrias Básicas
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Insert Inferior Derecho: Cintillo de Aviso (opcional si se escribe aviso) -->
+      <div data-ov="aviso" class="hidden absolute ov-bottom-right max-w-sm rounded-xl overflow-hidden bg-[#061124]/95 border border-[#f5b81c]/55 shadow-2xl">
+        <div class="franja-deportiva h-1 w-full"></div>
+        <div class="px-3.5 py-2.5">
+          <div class="flex items-center justify-between gap-2 mb-0.5">
+            <span class="text-[9px] font-extrabold uppercase tracking-widest text-[#fde047]">
+              Aviso · Juegos Interempresas
+            </span>
+            <img src="./logojuegos.png" alt="Juegos Interempresas" class="h-3.5 w-auto object-contain logo-juegos-blanco" />
+          </div>
+          <p data-ov-aviso class="text-xs font-bold text-white leading-snug"></p>
+        </div>
+      </div>
+
+    </div>
+  </template>
+
+  <div id="yoloboxOverlayStage" class="hidden fixed inset-0 pointer-events-none select-none overflow-hidden"></div>
+
+  <div id="controlConsole" class="max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
+
+    <div class="rounded-2xl overflow-hidden bg-[#07152e]/95 border border-[#f5b81c]/40 shadow-2xl">
+      <div class="franja-deportiva h-1.5 w-full"></div>
+      <div class="p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="px-3 py-2 rounded-xl bg-white/10 border border-[#f5b81c]/45 flex items-center gap-2 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-[#ef4444] animate-ping"></span>
+            <span class="font-deportivo text-base text-white leading-none">EN VIVO</span>
+            <img src="./logojuegos.png" alt="Juegos Interempresas" class="h-5 w-auto object-contain logo-juegos-blanco" />
+          </div>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#fde047]">
+              Juegos Deportivos Interempresas &middot; Transmisión Oficial
+            </span>
+            <h1 class="font-deportivo text-2xl sm:text-3xl text-white leading-none">
+              PUERTO ORDAZ &middot; POLIDEPORTIVO VENALUM
+            </h1>
+            <p class="text-xs text-sky-200/80 mt-0.5">
+              Consola de Inserts y Señal en Vivo
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="mqttStatusPill" class="px-3 py-1.5 rounded-full bg-amber-950/80 border border-[#f5b81c]/40 text-[#fde047] text-xs font-bold font-mono-num">
+            Conectando MQTT...
+          </span>
+          <button
+            type="button"
+            onclick="abrirVentanaOverlayYoloBox()"
+            class="px-4 py-2 rounded-xl bg-[#15803d] hover:bg-[#16a34a] text-white border border-emerald-400/35 text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-window-restore"></i>
+            <span>Abrir Overlay YoloBox</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-[#07152e]/92 border border-white/15 p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#fde047]">
+          1. Botonera de Inserts en Vivo
+        </h2>
+        <span class="text-[11px] font-mono-num text-sky-200/80">
+          URL Overlay: <code id="urlOverlayTexto" class="text-[#fde047]"></code>
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <button
+          type="button"
+          id="btnOvBug"
+          onclick="toggleInsert('bug')"
+          class="py-3 px-3 rounded-xl bg-[#0b3b8c] hover:bg-[#0e49ab] border border-sky-400/35 text-white text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span class="w-2 h-2 rounded-full bg-[#ef4444]"></span>
+          <span>EN VIVO + Logo</span>
+        </button>
+
+        <button
+          type="button"
+          id="btnOvVenue"
+          onclick="toggleInsert('venue')"
+          class="py-3 px-3 rounded-xl bg-[#15803d] hover:bg-[#16a34a] border border-emerald-400/35 text-white text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <i class="fa-solid fa-location-dot"></i>
+          <span>Puerto Ordaz · Venalum</span>
+        </button>
+
+        <button
+          type="button"
+          id="btnOvMinistro"
+          onclick="toggleInsert('ministro')"
+          class="py-3 px-3 rounded-xl bg-[#92400e]/80 hover:bg-[#b45309] border border-[#f5b81c]/50 text-[#fef08a] text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <i class="fa-solid fa-user-tie"></i>
+          <span>Ministro Héctor Silva</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="ocultarTodosLosInserts()"
+          class="py-3 px-3 rounded-xl bg-[#2a1016] hover:bg-[#3d161f] border border-rose-400/30 text-rose-200 text-xs font-bold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <i class="fa-solid fa-eye-slash"></i>
+          <span>Ocultar Todo</span>
+        </button>
+      </div>
+
+      <div class="pt-2 space-y-2">
+        <div class="flex items-center justify-between text-[11px] text-sky-200/80">
+          <span class="font-bold uppercase tracking-wider text-[#fde047]">
+            Monitor en Vivo · Margen Seguro de TV (6% / 7%)
+          </span>
+          <span class="font-mono-num text-slate-400">Polideportivo de CVG Venalum</span>
+        </div>
+
+        <div
+          id="inlinePreviewMonitor"
+          class="relative w-full aspect-video rounded-xl overflow-hidden border border-[#f5b81c]/35 bg-[#040b18]"
+          style="background-image: radial-gradient(circle at 50% 45%, rgba(11, 59, 140, 0.35), rgba(4, 11, 24, 0.96) 72%), repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 16px);"
+        ></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="rounded-2xl bg-[#07152e]/92 border border-white/15 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#fde047]">
+            2. Señal de Streaming (Principal + Respaldo)
+          </span>
+          <span id="slotActualBadge" class="px-2.5 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-400/35 text-[11px] font-mono-num font-bold">
+            ACTIVO: PRINCIPAL
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onclick="cambiarSlotEnVivo('primary')"
+            class="py-3 px-3 rounded-xl bg-[#d62828] hover:bg-[#ef4444] border border-white/20 text-white text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <i class="fa-brands fa-youtube text-sm"></i>
+            <span>Enlace Principal</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="cambiarSlotEnVivo('backup')"
+            class="py-3 px-3 rounded-xl bg-[#15803d] hover:bg-[#16a34a] border border-emerald-400/30 text-white text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <i class="fa-solid fa-shield-halved text-sm"></i>
+            <span>Ir a Respaldo</span>
+          </button>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-sky-100/85 pt-1 cursor-pointer">
+          <input type="checkbox" id="chkAutoFailover" onchange="guardarYEnviar()" class="rounded accent-[#f5b81c]" />
+          <span>Cambiar automáticamente a respaldo si falla la reproducción</span>
+        </label>
+      </div>
+
+      <div class="rounded-2xl bg-[#07152e]/92 border border-white/15 p-4 space-y-3">
+        <span class="block text-xs font-extrabold uppercase tracking-wider text-[#fde047]">
+          3. Estado de Emisión
+        </span>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onclick="setEstadoEmision('EN_VIVO')"
+            class="py-2.5 px-2 rounded-xl bg-[#d62828]/60 hover:bg-[#d62828]/85 border border-rose-400/40 text-white text-xs font-extrabold uppercase cursor-pointer"
+          >
+            ● EN VIVO
+          </button>
+          <button
+            type="button"
+            onclick="setEstadoEmision('PAUSA')"
+            class="py-2.5 px-2 rounded-xl bg-amber-950/80 hover:bg-amber-900/85 border border-[#f5b81c]/40 text-[#fde047] text-xs font-extrabold uppercase cursor-pointer"
+          >
+            ❚❚ Intermedio
+          </button>
+          <button
+            type="button"
+            onclick="setEstadoEmision('PROXIMAMENTE')"
+            class="py-2.5 px-2 rounded-xl bg-[#0b3b8c]/80 hover:bg-[#0e49ab] border border-sky-400/40 text-sky-100 text-xs font-extrabold uppercase cursor-pointer"
+          >
+            ✦ Previo
+          </button>
+        </div>
+
+        <p class="text-[11px] text-sky-200/75">
+          Sincroniza la página de transmisión en vivo y la capa de <strong>Overlay YoloBox</strong>.
+        </p>
+      </div>
+    </div>
+
+    <form onsubmit="guardarYEnviar(event)" class="rounded-2xl bg-[#07152e]/92 border border-white/15 p-5 space-y-4">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#fde047]">
+        4. Enlaces y Textos en Vivo
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-[#fde047] mb-1.5">
+            Enlace Principal (YouTube Live / URL / Embed / .m3u8)
+          </label>
+          <input
+            type="text"
+            id="inpPrimaryUrl"
+            oninput="marcarCampoEditado('primaryUrl')"
+            placeholder="https://www.youtube.com/watch?v=... o ID"
+            class="w-full bg-[#040b18] border border-white/20 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#f5b81c]"
+          />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1.5">
+            Enlace de Respaldo (Otro YouTube, .m3u8, .mp4 o URL)
+          </label>
+          <input
+            type="text"
+            id="inpBackupUrl"
+            oninput="marcarCampoEditado('backupUrl')"
+            placeholder="https://..."
+            class="w-full bg-[#040b18] border border-emerald-400/30 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-400"
+          />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-200 mb-1.5">
+            Título del Evento
+          </label>
+          <input
+            type="text"
+            id="inpTitulo"
+            oninput="marcarCampoEditado('titulo')"
+            class="w-full bg-[#040b18] border border-white/20 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#f5b81c]"
+          />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-200 mb-1.5">
+            Cintillo de Aviso en Transmisión y Overlay
+          </label>
+          <input
+            type="text"
+            id="inpAviso"
+            oninput="marcarCampoEditado('aviso')"
+            placeholder="Déjalo vacío para ocultar el cintillo de aviso"
+            class="w-full bg-[#040b18] border border-white/20 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#f5b81c]"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <span id="logControl" class="text-xs font-mono-num text-[#fde047]">Listo para enviar cambios.</span>
+        <button
+          type="submit"
+          class="px-6 py-2.5 rounded-xl bg-[#f5b81c] hover:bg-[#fcd34d] text-[#061124] text-xs font-extrabold uppercase tracking-wider transition cursor-pointer"
+        >
+          <i class="fa-solid fa-paper-plane mr-1.5"></i>
+          <span>Aplicar Cambios</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const CANAL_EVENTO = "juegos-interempresas-2026";
+    const TOPIC_CMD = `venezuelarenace/${CANAL_EVENTO}/stream/cmd`;
+    const TOPIC_STATE = `venezuelarenace/${CANAL_EVENTO}/stream/state`;
+    const STORAGE_KEY = `juegos_interempresas_ctrl_${CANAL_EVENTO}`;
+
+    const isOverlayView = new URLSearchParams(window.location.search).get("mode") === "overlay";
+    const instanceId = `${isOverlayView ? "ov" : "ctrl"}_${Math.random().toString(16).slice(2, 8)}`;
+
+    let cfg = {
+      primaryUrl: "",
+      backupUrl: "",
+      activeSlot: "primary",
+      autoFailover: false,
+      estado: "EN_VIVO",
+      titulo: "Inauguración de los Juegos Interempresas — Polideportivo de CVG Venalum",
+      lugar: "Polideportivo de CVG Venalum · Puerto Ordaz, Estado Bolívar",
+      aviso: "",
+      inserts: {
+        bug: true,
+        venue: false,
+        ministro: false
+      }
+    };
+
+    let mqttClient = null;
+    let ultimoEstadoPublicadoJson = "";
+    const exitTimers = {};
+    const estadoVisualInsert = {};
+    const camposEnEdicion = new Set();
+
+    function marcarCampoEditado(campo) {
+      camposEnEdicion.add(campo);
+    }
+
+    function normalizarCfg(rawObj) {
+      return {
+        primaryUrl: typeof rawObj?.primaryUrl === "string" ? rawObj.primaryUrl.trim() : "",
+        backupUrl: typeof rawObj?.backupUrl === "string" ? rawObj.backupUrl.trim() : "",
+        activeSlot: rawObj?.activeSlot === "backup" ? "backup" : "primary",
+        autoFailover: Boolean(rawObj?.autoFailover),
+        estado: ["EN_VIVO", "PAUSA", "PROXIMAMENTE"].includes(rawObj?.estado) ? rawObj.estado : "EN_VIVO",
+        titulo: typeof rawObj?.titulo === "string" && rawObj.titulo.trim()
+          ? rawObj.titulo.trim()
+          : "Inauguración de los Juegos Interempresas — Polideportivo de CVG Venalum",
+        lugar: typeof rawObj?.lugar === "string" && rawObj.lugar.trim()
+          ? rawObj.lugar.trim()
+          : "Polideportivo de CVG Venalum · Puerto Ordaz, Estado Bolívar",
+        aviso: typeof rawObj?.aviso === "string" ? rawObj.aviso.trim() : "",
+        inserts: {
+          bug: rawObj?.inserts?.bug !== false,
+          venue: Boolean(rawObj?.inserts?.venue),
+          ministro: Boolean(rawObj?.inserts?.ministro)
+        }
+      };
+    }
+
+    function getOverlayUrl() {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?mode=overlay`;
+    }
+
+    function abrirVentanaOverlayYoloBox() {
+      window.open(getOverlayUrl(), "YoloBoxInterempresasOverlay", "width=1280,height=720");
+    }
+
+    function montarContenedoresOverlay() {
+      const tpl = document.getElementById("tplOverlayLayers");
+      if (!tpl) return;
+
+      const fullStage = document.getElementById("yoloboxOverlayStage");
+      const inlineMonitor = document.getElementById("inlinePreviewMonitor");
+
+      if (isOverlayView && fullStage && !fullStage.children.length) {
+        fullStage.appendChild(tpl.content.cloneNode(true));
+      } else if (!isOverlayView && inlineMonitor && !inlineMonitor.children.length) {
+        inlineMonitor.appendChild(tpl.content.cloneNode(true));
+      }
+    }
+
+    function aplicarVisibilidadInsert(el, shouldShow, enterClass, exitClass, stateKey, animarEnCargaInicial = false) {
+      if (!el) return;
+      const actual = estadoVisualInsert[stateKey];
+
+      if (actual === undefined) {
+        if (shouldShow) {
+          estadoVisualInsert[stateKey] = "visible";
+          el.classList.remove("hidden", exitClass, enterClass);
+          if (animarEnCargaInicial) {
+            void el.offsetWidth;
+            el.classList.add(enterClass);
+          }
+        } else {
+          estadoVisualInsert[stateKey] = "hidden";
+          el.classList.add("hidden");
+          el.classList.remove(enterClass, exitClass);
+        }
+        return;
+      }
+
+      if (shouldShow) {
+        if (actual === "visible") return;
+        clearTimeout(exitTimers[stateKey]);
+        estadoVisualInsert[stateKey] = "visible";
+        el.classList.remove("hidden", exitClass, enterClass);
+        void el.offsetWidth;
+        el.classList.add(enterClass);
+      } else {
+        if (actual === "hidden" || actual === "exiting") return;
+        clearTimeout(exitTimers[stateKey]);
+        estadoVisualInsert[stateKey] = "exiting";
+        el.classList.remove(enterClass, exitClass);
+        void el.offsetWidth;
+        el.classList.add(exitClass);
+
+        exitTimers[stateKey] = setTimeout(() => {
+          if (estadoVisualInsert[stateKey] === "exiting") {
+            el.classList.add("hidden");
+            el.classList.remove(exitClass, enterClass);
+            estadoVisualInsert[stateKey] = "hidden";
+          }
+        }, 320);
+      }
+    }
+
+    function actualizarContenedorOverlay(rootEl, prefix, animarEnCargaInicial = false) {
+      if (!rootEl) return;
+      const inserts = cfg.inserts;
+
+      const liveTag = rootEl.querySelector("[data-ov-tag]");
+      const liveDot = rootEl.querySelector("[data-ov-dot]");
+      if (liveTag && liveDot) {
+        const textoDeseado = cfg.estado === "EN_VIVO"
+          ? (cfg.activeSlot === "backup" ? "EN VIVO · RESPALDO" : "EN VIVO")
+          : (cfg.estado === "PAUSA" ? "INTERMEDIO" : "PRÓXIMAMENTE");
+
+        if (liveTag.textContent !== textoDeseado) {
+          liveTag.textContent = textoDeseado;
+        }
+
+        const dotClassDeseada = cfg.estado === "EN_VIVO"
+          ? "w-2 h-2 rounded-full bg-[#ef4444] animate-ping shrink-0"
+          : "w-2 h-2 rounded-full bg-[#f5b81c] shrink-0";
+
+        if (liveDot.className !== dotClassDeseada) {
+          liveDot.className = dotClassDeseada;
+        }
+      }
+
+      aplicarVisibilidadInsert(
+        rootEl.querySelector('[data-ov="bug"]'),
+        inserts.bug,
+        "fx-in-left",
+        "fx-out-left",
+        `${prefix}_bug`,
+        animarEnCargaInicial
+      );
+
+      aplicarVisibilidadInsert(
+        rootEl.querySelector('[data-ov="venue"]'),
+        inserts.venue,
+        "fx-in-right",
+        "fx-out-right",
+        `${prefix}_venue`,
+        animarEnCargaInicial
+      );
+
+      aplicarVisibilidadInsert(
+        rootEl.querySelector('[data-ov="ministro"]'),
+        inserts.ministro,
+        "fx-in-bottom",
+        "fx-out-bottom",
+        `${prefix}_ministro`,
+        animarEnCargaInicial
+      );
+
+      const avisoLimpio = (cfg.aviso || "").trim();
+      const tieneAviso = Boolean(avisoLimpio);
+      const avisoTextEl = rootEl.querySelector("[data-ov-aviso]");
+      if (tieneAviso && avisoTextEl && avisoTextEl.textContent !== avisoLimpio) {
+        avisoTextEl.textContent = avisoLimpio;
+      }
+
+      aplicarVisibilidadInsert(
+        rootEl.querySelector('[data-ov="aviso"]'),
+        tieneAviso,
+        "fx-in-right",
+        "fx-out-right",
+        `${prefix}_aviso`,
+        animarEnCargaInicial
+      );
+    }
+
+    function renderizarOverlayVisual(animarEnCargaInicial = false) {
+      if (isOverlayView) {
+        const fullStage = document.getElementById("yoloboxOverlayStage");
+        if (fullStage) {
+          fullStage.classList.remove("hidden");
+          actualizarContenedorOverlay(fullStage, "full", animarEnCargaInicial);
+        }
+      } else {
+        const inlineMonitor = document.getElementById("inlinePreviewMonitor");
+        actualizarContenedorOverlay(inlineMonitor, "inline", animarEnCargaInicial);
+      }
+    }
+
+    function actualizarEstadoBotonesInsert() {
+      if (isOverlayView) return;
+      const bBug = document.getElementById("btnOvBug");
+      const bVenue = document.getElementById("btnOvVenue");
+      const bMin = document.getElementById("btnOvMinistro");
+
+      if (bBug) bBug.classList.toggle("ring-2", cfg.inserts.bug);
+      if (bBug) bBug.classList.toggle("ring-[#fde047]", cfg.inserts.bug);
+
+      if (bVenue) bVenue.classList.toggle("ring-2", cfg.inserts.venue);
+      if (bVenue) bVenue.classList.toggle("ring-[#fde047]", cfg.inserts.venue);
+
+      if (bMin) bMin.classList.toggle("ring-2", cfg.inserts.ministro);
+      if (bMin) bMin.classList.toggle("ring-[#fde047]", cfg.inserts.ministro);
+    }
+
+    function sincronizarInputsSinInterferir(force = false) {
+      if (isOverlayView) return;
+
+      const setIfSafe = (id, campoKey, val) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const bloqueado = !force && (document.activeElement === el || camposEnEdicion.has(campoKey));
+        if (!bloqueado && el.value !== val) {
+          el.value = val;
+        }
+      };
+
+      document.getElementById("urlOverlayTexto").textContent = getOverlayUrl();
+      setIfSafe("inpPrimaryUrl", "primaryUrl", cfg.primaryUrl);
+      setIfSafe("inpBackupUrl", "backupUrl", cfg.backupUrl);
+      setIfSafe("inpTitulo", "titulo", cfg.titulo);
+      setIfSafe("inpAviso", "aviso", cfg.aviso);
+
+      const chkFailover = document.getElementById("chkAutoFailover");
+      if (chkFailover && (force || document.activeElement !== chkFailover)) {
+        chkFailover.checked = cfg.autoFailover;
+      }
+
+      const badge = document.getElementById("slotActualBadge");
+      badge.textContent = cfg.activeSlot === "backup" ? "ACTIVO: RESPALDO" : "ACTIVO: PRINCIPAL";
+      badge.className = cfg.activeSlot === "backup"
+        ? "px-2.5 py-0.5 rounded bg-amber-950 text-[#fde047] border border-[#f5b81c]/40 text-[11px] font-mono-num font-bold"
+        : "px-2.5 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-400/35 text-[11px] font-mono-num font-bold";
+
+      actualizarEstadoBotonesInsert();
+    }
+
+    function leerInputsHaciaCfg(limpiarEdicion = false) {
+      if (isOverlayView) return;
+      cfg = normalizarCfg({
+        ...cfg,
+        primaryUrl: document.getElementById("inpPrimaryUrl").value.trim(),
+        backupUrl: document.getElementById("inpBackupUrl").value.trim(),
+        titulo: document.getElementById("inpTitulo").value.trim(),
+        aviso: document.getElementById("inpAviso").value.trim(),
+        autoFailover: document.getElementById("chkAutoFailover").checked
+      });
+      if (limpiarEdicion) {
+        camposEnEdicion.clear();
+      }
+    }
+
+    function persistirYPublicar(payloadAction = "SET_CONFIG", extra = {}) {
+      cfg = normalizarCfg(cfg);
+      const snapshotJson = JSON.stringify(cfg);
+
+      try {
+        localStorage.setItem(STORAGE_KEY, snapshotJson);
+      } catch (e) {}
+
+      renderizarOverlayVisual(false);
+      sincronizarInputsSinInterferir(false);
+
+      if (mqttClient && mqttClient.connected) {
+        const msg = {
+          action: payloadAction,
+          sender: instanceId,
+          config: cfg,
+          ...extra,
+          ts: Date.now()
+        };
+        mqttClient.publish(TOPIC_CMD, JSON.stringify(msg), { qos: 0 });
+
+        if (snapshotJson !== ultimoEstadoPublicadoJson) {
+          ultimoEstadoPublicadoJson = snapshotJson;
+          mqttClient.publish(
+            TOPIC_STATE,
+            JSON.stringify({ sender: instanceId, ...cfg, ts: Date.now() }),
+            { qos: 0, retain: true }
+          );
+        }
+
+        const logEl = document.getElementById("logControl");
+        if (logEl) {
+          logEl.textContent = `Enviado en vivo · ${new Date().toLocaleTimeString()}`;
+        }
+      }
+    }
+
+    function toggleInsert(key) {
+      leerInputsHaciaCfg(false);
+      cfg = normalizarCfg({
+        ...cfg,
+        inserts: { ...cfg.inserts, [key]: !cfg.inserts[key] }
+      });
+      persistirYPublicar("SET_CONFIG");
+    }
+
+    function ocultarTodosLosInserts() {
+      leerInputsHaciaCfg(false);
+      cfg = normalizarCfg({
+        ...cfg,
+        aviso: "",
+        inserts: { bug: false, venue: false, ministro: false }
+      });
+      persistirYPublicar("SET_CONFIG");
+    }
+
+    function guardarYEnviar(e) {
+      if (e) e.preventDefault();
+      leerInputsHaciaCfg(true);
+      persistirYPublicar("SET_CONFIG");
+    }
+
+    function cambiarSlotEnVivo(slot) {
+      leerInputsHaciaCfg(false);
+      cfg = normalizarCfg({
+        ...cfg,
+        activeSlot: slot === "backup" ? "backup" : "primary"
+      });
+      persistirYPublicar("SWITCH_SLOT", { slot: cfg.activeSlot });
+    }
+
+    function setEstadoEmision(nuevoEstado) {
+      leerInputsHaciaCfg(false);
+      cfg = normalizarCfg({
+        ...cfg,
+        estado: nuevoEstado
+      });
+      persistirYPublicar("SET_CONFIG");
+    }
+
+    function iniciarMqttControl() {
+      const pill = document.getElementById("mqttStatusPill");
+      if (typeof mqtt === "undefined") {
+        if (pill) pill.textContent = "Modo Local";
+        return;
+      }
+
+      const clientId = `jue_ctrl_${instanceId}`;
+      mqttClient = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+        clientId,
+        clean: true,
+        reconnectPeriod: 2000,
+        keepalive: 25
+      });
+
+      mqttClient.on("connect", () => {
+        if (pill) {
+          pill.textContent = "MQTT Conectado";
+          pill.className = "px-3 py-1.5 rounded-full bg-emerald-950 border border-emerald-400/45 text-emerald-200 text-xs font-bold font-mono-num";
+        }
+        mqttClient.subscribe(TOPIC_CMD);
+        mqttClient.subscribe(TOPIC_STATE);
+      });
+
+      mqttClient.on("reconnect", () => {
+        if (pill) {
+          pill.textContent = "Reconectando...";
+          pill.className = "px-3 py-1.5 rounded-full bg-amber-950 border border-[#f5b81c]/45 text-[#fde047] text-xs font-bold font-mono-num";
+        }
+      });
+
+      mqttClient.on("message", (topic, message) => {
+        let data = null;
+        try { data = JSON.parse(message.toString()); } catch (e) { return; }
+        if (!data || data.sender === instanceId) return;
+
+        const rawIncoming = data.config || (data.ts ? data : null);
+        if (!rawIncoming) return;
+
+        const normalizada = normalizarCfg(rawIncoming);
+        const entranteJson = JSON.stringify(normalizada);
+        const actualJson = JSON.stringify(cfg);
+
+        if (entranteJson === actualJson) return;
+
+        cfg = normalizada;
+        ultimoEstadoPublicadoJson = entranteJson;
+
+        try { localStorage.setItem(STORAGE_KEY, entranteJson); } catch (e) {}
+        renderizarOverlayVisual(false);
+        sincronizarInputsSinInterferir(false);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        cfg = raw ? normalizarCfg(JSON.parse(raw)) : normalizarCfg(cfg);
+      } catch (e) {
+        cfg = normalizarCfg(cfg);
+      }
+
+      ultimoEstadoPublicadoJson = JSON.stringify(cfg);
+      montarContenedoresOverlay();
+
+      if (isOverlayView) {
+        document.body.classList.add("overlay-mode");
+        document.getElementById("controlConsole").classList.add("hidden");
+        renderizarOverlayVisual(true);
+      } else {
+        sincronizarInputsSinInterferir(true);
+        renderizarOverlayVisual(true);
+      }
+
+      iniciarMqttControl();
+    });
+  </script>
+</body>
+</html>
