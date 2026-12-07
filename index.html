@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EN VIVO — Juegos Deportivos Interempresas · Polideportivo de CVG Venalum</title>
+  <title>EN VIVO — Inauguración Juegos Interempresas de Guyana 2026 · Polideportivo de CVG Venalum</title>
 
-  <meta name="description" content="Transmisión oficial en vivo de la Inauguración de los Juegos Deportivos Interempresas desde el Polideportivo de CVG Venalum." />
+  <meta name="description" content="Transmisión oficial en vivo de la Inauguración Juegos Interempresas de Guyana 2026 desde el Polideportivo de CVG Venalum." />
   <meta property="og:image" content="./logojuegos.png" />
   <link rel="icon" type="image/png" href="./logojuegos.png" />
 
@@ -67,11 +67,11 @@
     }
 
     .panel-estadio {
-      background: rgba(6, 15, 31, 0.84);
+      background: rgba(6, 15, 31, 0.86);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 22px 60px rgba(2, 8, 20, 0.72);
+      box-shadow: 0 20px 55px rgba(2, 8, 20, 0.72);
     }
 
     .titulo-estadio-glow {
@@ -95,51 +95,54 @@
   <div class="franja-deportiva h-1.5 w-full shrink-0"></div>
 
   <!-- Cintillo de aviso remoto -->
-  <div id="bannerAviso" class="hidden bg-[#f5b81c] text-[#061124] text-center py-1.5 px-4 text-xs sm:text-sm font-extrabold uppercase tracking-wider z-30 shadow-md">
+  <div id="bannerAviso" class="hidden bg-[#f5b81c] text-[#061124] text-center py-1.5 px-3 text-xs sm:text-sm font-extrabold uppercase tracking-wider z-30 shadow-md">
     <span id="textoBannerAviso"></span>
   </div>
 
-  <!-- Cabecera Deportiva -->
-  <header class="sticky top-0 z-30 bg-[#061124]/88 backdrop-blur-xl border-b border-white/15">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <img src="./logojuegos.png" alt="Logo Juegos Deportivos Interempresas" class="h-11 w-11 rounded-lg object-contain bg-white/95 p-0.5 border border-[#f5b81c]/60 shrink-0 shadow" />
+  <!-- Cabecera Deportiva adaptada a vertical -->
+  <header class="sticky top-0 z-30 bg-[#061124]/90 backdrop-blur-xl border-b border-white/15">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 h-15 sm:h-16 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="./logojuegos.png" alt="Logo Inauguración Juegos Interempresas de Guyana 2026" class="h-9 w-9 sm:h-11 sm:w-11 rounded-lg object-contain bg-white/95 p-0.5 border border-[#f5b81c]/60 shrink-0 shadow" />
         <div class="min-w-0">
-          <span class="block text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#fde047] truncate">
+          <span class="hidden sm:block text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#fde047] truncate">
             Transmisión Oficial &middot; Polideportivo de CVG Venalum
           </span>
-          <h1 class="font-deportivo text-xl sm:text-2xl text-white leading-none truncate">
-            JUEGOS DEPORTIVOS INTEREMPRESAS
+          <span class="block sm:hidden text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#fde047] truncate">
+            CVG Venalum · En Vivo
+          </span>
+          <h1 class="font-deportivo text-lg sm:text-2xl text-white leading-none truncate">
+            INAUGURACIÓN JUEGOS INTEREMPRESAS DE GUYANA 2026
           </h1>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5 shrink-0">
-        <div id="pillSenal" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d62828]/25 border border-[#f87171]/50">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div id="pillSenal" class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#d62828]/25 border border-[#f87171]/50">
           <span id="puntoSenal" class="w-2 h-2 rounded-full bg-[#ef4444] animate-ping"></span>
-          <span id="textoSenal" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-100">EN VIVO</span>
+          <span id="textoSenal" class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-rose-100">EN VIVO</span>
         </div>
 
         <button
           type="button"
           id="btnAlternarRespaldo"
           onclick="alternarFuenteManual()"
-          class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold uppercase tracking-wider text-[#fde047] transition cursor-pointer"
+          class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#fde047] transition cursor-pointer"
           title="Cambiar entre señal principal y enlace de respaldo"
         >
-          <i class="fa-solid fa-shuffle mr-1"></i>
-          <span id="labelFuenteActiva">Canal Principal</span>
+          <i class="fa-solid fa-shuffle sm:mr-1"></i>
+          <span id="labelFuenteActiva" class="hidden xs:inline sm:inline">Principal</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-7 flex-1">
+  <main class="max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-7 flex-1">
 
     <!-- Reproductor + Chat en Vivo -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
 
-      <!-- Reproductor (8 columnas en escritorio) -->
+      <!-- Reproductor -->
       <div class="lg:col-span-8 rounded-2xl overflow-hidden panel-estadio flex flex-col">
         <div class="relative w-full aspect-video bg-black">
           <iframe
@@ -160,12 +163,12 @@
 
           <div id="playerCustomBox" class="hidden absolute inset-0 w-full h-full bg-black"></div>
 
-          <div id="estadoCortina" class="hidden absolute inset-0 z-10 bg-[#050d1c]/92 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-3">
-            <span class="px-3 py-1 rounded-full bg-[#f5b81c]/20 border border-[#f5b81c]/50 text-[#fde047] text-xs font-extrabold uppercase tracking-widest">
-              Inauguración Juegos Interempresas
+          <div id="estadoCortina" class="hidden absolute inset-0 z-10 bg-[#050d1c]/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6 text-center space-y-2.5">
+            <span class="px-3 py-1 rounded-full bg-[#f5b81c]/20 border border-[#f5b81c]/50 text-[#fde047] text-[10px] sm:text-xs font-extrabold uppercase tracking-widest">
+              Inauguración Juegos Interempresas de Guyana 2026
             </span>
-            <h2 id="tituloCortina" class="font-deportivo text-2xl sm:text-3xl text-white uppercase tracking-wider">
-              Inauguración Juegos Interempresas
+            <h2 id="tituloCortina" class="font-deportivo text-xl sm:text-3xl text-white uppercase tracking-wider">
+              Inauguración Juegos Interempresas de Guyana 2026
             </h2>
             <p id="subtituloCortina" class="text-xs sm:text-sm text-slate-300 max-w-md">
               Polideportivo de CVG Venalum · Puerto Ordaz, Estado Bolívar
@@ -173,17 +176,17 @@
           </div>
         </div>
 
-        <div class="px-4 py-3.5 bg-[#050d1c]/90 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-auto">
-          <div>
-            <h2 id="tituloEventoLive" class="font-bold text-sm sm:text-base text-white">
-              Inauguración de los Juegos Interempresas &mdash; Polideportivo de CVG Venalum
+        <div class="px-3.5 sm:px-4 py-3 bg-[#050d1c]/90 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mt-auto">
+          <div class="min-w-0">
+            <h2 id="tituloEventoLive" class="font-bold text-xs sm:text-base text-white leading-snug">
+              Inauguración Juegos Interempresas de Guyana 2026 &mdash; Polideportivo de CVG Venalum
             </h2>
-            <p id="lugarEventoLive" class="text-xs text-sky-200/75">
+            <p id="lugarEventoLive" class="text-[11px] sm:text-xs text-sky-200/75 mt-0.5">
               Polideportivo de CVG Venalum · Puerto Ordaz, Estado Bolívar
             </p>
           </div>
 
-          <div class="flex items-center gap-2 text-[11px] font-mono-num shrink-0">
+          <div class="flex items-center gap-2 text-[10px] sm:text-[11px] font-mono-num shrink-0 self-start sm:self-center">
             <span id="estadoConexionMqtt" class="px-2.5 py-1 rounded bg-emerald-950/80 border border-emerald-400/35 text-emerald-300">
               Control: Conectando...
             </span>
@@ -191,9 +194,9 @@
         </div>
       </div>
 
-      <!-- Chat de Comentarios en Vivo (4 columnas en escritorio) -->
-      <aside class="lg:col-span-4 rounded-2xl panel-estadio flex flex-col overflow-hidden min-h-[420px] max-h-[560px]">
-        <div class="px-4 py-3 bg-[#050d1c]/90 border-b border-white/10 flex items-center justify-between gap-2">
+      <!-- Chat de Comentarios en Vivo -->
+      <aside class="lg:col-span-4 rounded-2xl panel-estadio flex flex-col overflow-hidden h-[360px] sm:h-[440px] lg:h-auto lg:max-h-[560px]">
+        <div class="px-3.5 sm:px-4 py-2.5 sm:py-3 bg-[#050d1c]/90 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-comments text-[#f5b81c] text-sm"></i>
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">
@@ -205,22 +208,20 @@
           </span>
         </div>
 
-        <div id="listaComentarios" class="chat-scroll flex-1 p-3.5 space-y-2.5 overflow-y-auto">
-          <div id="chatVacioHint" class="text-center text-xs text-slate-400 py-8">
+        <div id="listaComentarios" class="chat-scroll flex-1 p-3 sm:p-3.5 space-y-2 overflow-y-auto">
+          <div id="chatVacioHint" class="text-center text-xs text-slate-400 py-6">
             Aún no hay comentarios. ¡Envía tu barra o apoyo a las delegaciones!
           </div>
         </div>
 
-        <form id="formComentario" onsubmit="enviarComentario(event)" class="p-3 bg-[#050d1c]/90 border-t border-white/10 space-y-2">
-          <div class="flex gap-2">
-            <input
-              type="text"
-              id="inpAutorChat"
-              maxlength="32"
-              placeholder="Tu nombre o empresa"
-              class="w-full bg-[#061124] border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#f5b81c]"
-            />
-          </div>
+        <form id="formComentario" onsubmit="enviarComentario(event)" class="p-2.5 sm:p-3 bg-[#050d1c]/95 border-t border-white/10 space-y-2 shrink-0">
+          <input
+            type="text"
+            id="inpAutorChat"
+            maxlength="32"
+            placeholder="Tu nombre o empresa"
+            class="w-full bg-[#061124] border border-white/15 rounded-lg px-3 py-1.5 sm:py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#f5b81c]"
+          />
           <div class="flex gap-2">
             <input
               type="text"
@@ -244,17 +245,17 @@
     </section>
 
     <!-- Tarjeta Oficial con LOGO JUEGOS -->
-    <section class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center panel-estadio rounded-2xl p-5 sm:p-7">
+    <section class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 items-center panel-estadio rounded-2xl p-4 sm:p-7">
       <div class="md:col-span-4 flex justify-center">
-        <div class="w-48 sm:w-56 aspect-square rounded-2xl overflow-hidden border-2 border-[#f5b81c]/70 shadow-2xl bg-gradient-to-br from-white/95 to-slate-100/90 p-4 flex items-center justify-center">
-          <img src="./logojuegos.png" alt="Logo Oficial Juegos Interempresas" class="w-full h-full object-contain" />
+        <div class="w-36 sm:w-52 aspect-square rounded-2xl overflow-hidden border-2 border-[#f5b81c]/70 shadow-2xl bg-gradient-to-br from-white/95 to-slate-100/90 p-3 sm:p-4 flex items-center justify-center">
+          <img src="./logojuegos.png" alt="Logo Inauguración Juegos Interempresas de Guyana 2026" class="w-full h-full object-contain" />
         </div>
       </div>
 
-      <div class="md:col-span-8 space-y-4">
-        <div class="flex flex-wrap items-center gap-2">
+      <div class="md:col-span-8 space-y-3 sm:space-y-4 text-center md:text-left">
+        <div class="flex flex-wrap justify-center md:justify-start items-center gap-1.5 sm:gap-2">
           <span class="px-2.5 py-0.5 rounded bg-[#0b3b8c] border border-sky-400/35 text-sky-100 text-[10px] font-extrabold uppercase tracking-wider">
-            Juegos Interempresas
+            Guyana 2026
           </span>
           <span class="px-2.5 py-0.5 rounded bg-[#15803d] border border-emerald-400/35 text-emerald-100 text-[10px] font-bold uppercase tracking-wider">
             Transmisión Oficial
@@ -264,19 +265,19 @@
           </span>
         </div>
 
-        <h2 class="font-deportivo text-4xl sm:text-5xl text-white leading-none titulo-estadio-glow">
-          INAUGURACIÓN DE LOS JUEGOS INTEREMPRESAS
+        <h2 class="font-deportivo text-3xl sm:text-5xl text-white leading-none titulo-estadio-glow">
+          INAUGURACIÓN JUEGOS INTEREMPRESAS DE GUYANA 2026
         </h2>
 
         <p class="text-xs sm:text-sm text-slate-200/90 leading-relaxed">
-          Vive en directo la inauguración de los <strong>Juegos Deportivos Interempresas</strong> desde el <strong>Polideportivo de CVG Venalum</strong>, el encuentro de integración, espíritu competitivo y talento deportivo de nuestras empresas y delegaciones.
+          Vive en directo la <strong>Inauguración Juegos Interempresas de Guyana 2026</strong> desde el <strong>Polideportivo de CVG Venalum</strong>, el encuentro de integración, espíritu competitivo y talento deportivo de nuestras empresas y delegaciones.
         </p>
 
-        <div class="flex flex-wrap gap-2.5 pt-1">
+        <div class="flex flex-col sm:flex-row justify-center md:justify-start gap-2.5 pt-1">
           <button
             type="button"
             onclick="activarFuente('primary')"
-            class="px-5 py-2.5 rounded-lg bg-[#d62828] hover:bg-[#ef4444] text-white text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center gap-2 shadow-lg"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#d62828] hover:bg-[#ef4444] text-white text-xs font-extrabold uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2 shadow-lg"
           >
             <i class="fa-solid fa-play"></i>
             <span>Ver Señal Principal</span>
@@ -285,7 +286,7 @@
           <button
             type="button"
             onclick="activarFuente('backup')"
-            class="px-4 py-2.5 rounded-lg bg-[#15803d] hover:bg-[#16a34a] text-white text-xs font-bold uppercase tracking-wider border border-emerald-400/35 transition cursor-pointer flex items-center gap-2"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#15803d] hover:bg-[#16a34a] text-white text-xs font-bold uppercase tracking-wider border border-emerald-400/35 transition cursor-pointer flex items-center justify-center gap-2"
           >
             <i class="fa-solid fa-tower-broadcast"></i>
             <span>Señal de Respaldo</span>
@@ -296,8 +297,8 @@
 
   </main>
 
-  <footer class="border-t border-white/15 bg-[#050d1c]/80 backdrop-blur-md py-6 px-4 text-center text-xs text-slate-300 mt-8">
-    <p class="font-semibold text-white">Inauguración de los Juegos Interempresas &middot; Polideportivo de CVG Venalum</p>
+  <footer class="border-t border-white/15 bg-[#050d1c]/80 backdrop-blur-md py-5 px-4 text-center text-xs text-slate-300 mt-6">
+    <p class="font-semibold text-white">Inauguración Juegos Interempresas de Guyana 2026 &middot; Polideportivo de CVG Venalum</p>
     <p class="text-[11px] text-slate-400 mt-1">Puerto Ordaz, Estado Bolívar</p>
   </footer>
 
@@ -315,7 +316,7 @@
       activeSlot: "primary",
       autoFailover: false,
       estado: "EN_VIVO",
-      titulo: "Inauguración de los Juegos Interempresas — Polideportivo de CVG Venalum",
+      titulo: "Inauguración Juegos Interempresas de Guyana 2026 — Polideportivo de CVG Venalum",
       lugar: "Polideportivo de CVG Venalum · Puerto Ordaz, Estado Bolívar",
       aviso: ""
     };
@@ -383,7 +384,7 @@
       if (firma === ultimaFirmaRender) return;
       ultimaFirmaRender = firma;
 
-      document.getElementById("tituloEventoLive").textContent = configStream.titulo || "Inauguración de los Juegos Interempresas — Polideportivo de CVG Venalum";
+      document.getElementById("tituloEventoLive").textContent = configStream.titulo || "Inauguración Juegos Interempresas de Guyana 2026 — Polideportivo de CVG Venalum";
       document.getElementById("lugarEventoLive").textContent = configStream.lugar || "Polideportivo de CVG Venalum · Puerto Ordaz, Estado Bolívar";
 
       const banner = document.getElementById("bannerAviso");
@@ -400,19 +401,19 @@
       const cortina = document.getElementById("estadoCortina");
 
       if (configStream.estado === "EN_VIVO") {
-        pillSenal.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d62828]/25 border border-[#f87171]/50";
+        pillSenal.className = "inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#d62828]/25 border border-[#f87171]/50";
         puntoSenal.className = "w-2 h-2 rounded-full bg-[#ef4444] animate-ping";
-        textoSenal.className = "text-[11px] font-extrabold uppercase tracking-wider text-rose-100";
+        textoSenal.className = "text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-rose-100";
         textoSenal.textContent = configStream.activeSlot === "backup" ? "EN VIVO · RESPALDO" : "EN VIVO";
       } else {
-        pillSenal.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5b81c]/20 border border-[#f5b81c]/45";
+        pillSenal.className = "inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#f5b81c]/20 border border-[#f5b81c]/45";
         puntoSenal.className = "w-2 h-2 rounded-full bg-[#f5b81c]";
-        textoSenal.className = "text-[11px] font-extrabold uppercase tracking-wider text-[#fde047]";
+        textoSenal.className = "text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#fde047]";
         textoSenal.textContent = configStream.estado === "PAUSA" ? "INTERMEDIO" : "PRÓXIMAMENTE";
       }
 
       document.getElementById("labelFuenteActiva").textContent =
-        configStream.activeSlot === "backup" ? "Canal Respaldo" : "Canal Principal";
+        configStream.activeSlot === "backup" ? "Respaldo" : "Principal";
 
       limpiarReproductores();
 
@@ -421,7 +422,7 @@
       if (configStream.estado !== "EN_VIVO" || parsed.kind === "none") {
         cortina.classList.remove("hidden");
         document.getElementById("tituloCortina").textContent =
-          configStream.estado === "PAUSA" ? "Intermedio · Ya Regresamos" : "Inauguración Juegos Interempresas";
+          configStream.estado === "PAUSA" ? "Intermedio · Ya Regresamos" : "Inauguración Juegos Interempresas de Guyana 2026";
         document.getElementById("subtituloCortina").textContent =
           configStream.lugar || "Polideportivo de CVG Venalum · Puerto Ordaz, Estado Bolívar";
         return;
